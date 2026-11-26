@@ -29,12 +29,12 @@ diagonal, luego el vertical y, finalmente, el horizontal.
 \end{enumerate}
 \end{enunciado}
 
-DTW compara dos secuencias que representan lo mismo pero avanzan a distinta velocidad. En
-vez de comparar el elemento $i$ de una con el elemento $i$ de la otra, busca la forma más
-barata de emparejarlas, permitiendo que una observación se repita para ``esperar'' a la
-otra. En toda la sección, $i$ indica la fila de la tabla (avanza en $X$) y $j$ la columna
-(avanza en $Y$). Llamamos \emph{paso diagonal} al que viene de $(i-1,j-1)$, \emph{paso
-vertical} al que viene de $(i-1,j)$ y \emph{paso horizontal} al que viene de $(i,j-1)$.
+DTW compara dos secuencias que pueden avanzar a distinta velocidad: en vez de emparejar
+$x_i$ con $y_i$, busca el emparejamiento monótono de costo mínimo, permitiendo que una
+observación se repita. En toda la sección, $i$ indexa las filas de la tabla (avanza en $X$)
+y $j$ las columnas (avanza en $Y$). Llamamos \emph{paso diagonal} al que viene de
+$(i-1,j-1)$, \emph{paso vertical} al que viene de $(i-1,j)$ y \emph{paso horizontal} al que
+viene de $(i,j-1)$.
 
 % ============================================================
 \subsection{Subproblema, subestructura óptima y recurrencia}
@@ -42,7 +42,7 @@ vertical} al que viene de $(i-1,j)$ y \emph{paso horizontal} al que viene de $(i
 
 \subsubsection*{Subproblema}
 
-Definimos
+Se define
 \[
   D[i,j] = \text{costo mínimo de un alineamiento que parte en } (1,1) \text{ y termina en }
   (i,j),
@@ -51,84 +51,21 @@ usando solo $x_1, \dots, x_i$ e $y_1, \dots, y_j$. La respuesta al problema es $
 
 \subsubsection*{Subestructura óptima}
 
-Para entender esta parte conviene ver el problema como un tablero.
-
-\paso{1}{El problema como un tablero}
-Ponemos $X$ en las filas e $Y$ en las columnas. Cada casilla $(i,j)$ significa
-``emparejar $x_i$ con $y_j$'', y adentro va su costo $|x_i - y_j|$. La
-\cref{fig:p1-tablero} muestra el tablero de la instancia manual.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.62\linewidth]{fig1_tablero.pdf}
-  \caption{Tablero de costos locales de la instancia manual.}
-  \label{fig:p1-tablero}
-\end{figure}
-
-Un alineamiento es un recorrido por este tablero. Parte en la esquina de arriba a la
-izquierda, termina en la de abajo a la derecha y solo avanza hacia abajo, hacia la derecha
-o en diagonal. Cada casilla que pisa cobra el número que tiene adentro, como un peaje. DTW
-busca el recorrido que paga menos en total, y $D[i,j]$ es lo mínimo que hay que pagar para
-llegar a la casilla $(i,j)$.
-
-\paso{2}{¿Desde dónde se llega a una casilla?}
-Como solo se avanza hacia abajo, hacia la derecha o en diagonal, a una casilla $(i,j)$ se
-entra únicamente desde tres lugares: la de arriba $(i-1,j)$, la de la izquierda
-$(i,j-1)$ o la diagonal $(i-1,j-1)$. No hay otra forma de entrar. La
-\cref{fig:p1-vecinos} lo muestra para la casilla $(3,2)$.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.8\linewidth]{fig2_vecinos.pdf}
-  \caption{A $(3,2)$ solo se llega desde tres vecinos. Si ya sabemos lo más barato para
-  llegar a cada uno, basta sumar el peaje de $(3,2)$ y quedarse con el menor.}
-  \label{fig:p1-vecinos}
-\end{figure}
-
-Si alguien ya calculó lo más barato para llegar a cada vecino, lo que falta es una suma y
-una comparación. No hay que revisar todos los caminos del tablero.
-
-\paso{3}{¿Por qué basta con el camino más barato hasta el vecino?}
-Esta es la subestructura óptima. La \cref{fig:p1-recorridos} muestra dos recorridos que
-llegan a $(2,2)$ y después dan el mismo último paso hacia $(3,2)$.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.72\linewidth]{fig3_recorridos.pdf}
-  \caption{Los dos recorridos terminan igual. La diferencia de costo viene entera de cómo
-  llegaron a $(2,2)$.}
-  \label{fig:p1-recorridos}
-\end{figure}
-
-El último paso, de $(2,2)$ a $(3,2)$, cobra lo mismo en los dos recorridos: $0$. Toda la
-diferencia está en cómo llegaron a $(2,2)$. A llegó pagando $1$ y B pagando $3$, así que A
-gana. Esto pasa siempre, porque el peaje de la última casilla es el mismo sin importar cómo
-se llegó. Si existiera un camino más barato hasta el vecino, lo usaríamos y el recorrido
-completo saldría más barato todavía. Por eso el mejor recorrido hasta $(i,j)$ siempre
-contiene el mejor recorrido hasta uno de sus vecinos.
-
-\begin{intuicion}
-La mejor solución grande está hecha de mejores soluciones chicas. Es como viajar de
-Santiago a Valparaíso pasando por Casablanca: el mejor viaje que pasa por Casablanca usa el
-mejor camino de Santiago a Casablanca, más el tramo final, que cuesta lo mismo para todos.
-\end{intuicion}
-
-\textbf{Dicho de manera formal.} Sea $(i,j) \neq (1,1)$.
+Sea $(i,j) \neq (1,1)$ y consideremos un alineamiento óptimo $A$ que termina en $(i,j)$.
 \begin{enumerate}[label=(\roman*)]
   \item Como los únicos pasos son $(1,0)$, $(0,1)$ y $(1,1)$, el par anterior a $(i,j)$ en
-        cualquier alineamiento es $(i-1,j-1)$, $(i-1,j)$ o $(i,j-1)$.
-  \item Si un alineamiento llega a $(i,j)$ desde un par anterior $p$, su costo es el costo
-        del tramo de $(1,1)$ hasta $p$ más $c(i,j)$. El segundo término no depende del
-        tramo.
-  \item En un alineamiento óptimo hasta $(i,j)$, el tramo hasta $p$ es óptimo. Si hubiera
-        otro tramo más barato hasta $p$, lo usaríamos en su lugar, le agregaríamos $(i,j)$
-        y obtendríamos un alineamiento hasta $(i,j)$ más barato que el óptimo, lo cual es
-        imposible. Entonces ese tramo cuesta exactamente $D[p]$.
+        $A$ es $p \in \{(i-1,j-1),\, (i-1,j),\, (i,j-1)\}$.
+  \item El costo de $A$ es el costo del prefijo de $A$ que va de $(1,1)$ a $p$, más
+        $c(i,j)$. El segundo término no depende del prefijo.
+  \item El prefijo es un alineamiento óptimo hasta $p$. Si existiera un alineamiento más
+        barato hasta $p$, al reemplazar el prefijo por él y agregar $(i,j)$ se obtendría un
+        alineamiento hasta $(i,j)$ más barato que $A$, lo que contradice su optimalidad. Por
+        lo tanto, el prefijo cuesta exactamente $D[p]$.
 \end{enumerate}
-Como no sabemos de antemano desde cuál de los tres vecinos conviene llegar, probamos los
-tres y nos quedamos con el menor. Además, los subproblemas se repiten:
-$D[i-1,j-1]$ lo usan $(i,j)$, $(i,j-1)$ y $(i-1,j)$. Por eso conviene guardarlos en una
-tabla en vez de recalcularlos.
+En consecuencia, $D[i,j] = c(i,j) + D[p]$ para algún vecino $p$, y como no se sabe de
+antemano cuál, basta tomar el mínimo sobre los tres. Los subproblemas además se
+superponen: $D[i-1,j-1]$ interviene en el cálculo de $D[i,j]$, $D[i,j-1]$ y $D[i-1,j]$,
+por lo que conviene almacenarlos en una tabla.
 
 \subsubsection*{Casos base}
 
@@ -139,7 +76,7 @@ tabla en vez de recalcularlos.
   \item Primera columna: $D[i,1] = c(i,1) + D[i-1,1]$ para $i > 1$. Con $j = 1$ solo se
         puede llegar por pasos verticales.
 \end{itemize}
-En el código esto se resuelve agregando una fila $0$ y una columna $0$ de centinelas:
+En la implementación esto se resuelve agregando una fila $0$ y una columna $0$ de centinelas:
 $D[0,0] = 0$ y $D[i,0] = D[0,j] = \infty$ para $i, j \ge 1$. Así la recurrencia general
 reproduce exactamente los casos anteriores.
 
@@ -153,21 +90,20 @@ Para $1 \le i \le n$, $1 \le j \le m$ y $(i,j) \ne (1,1)$:
 con $D[1,1] = |x_1 - y_1|$. El costo mínimo de alinear $X$ con $Y$ es $D[n,m]$.
 \end{resultado}
 
-La tabla se llena por filas, de izquierda a derecha. Cuando calculamos $(i,j)$, los tres
-vecinos que necesita ya están listos, porque están en la fila anterior o más a la izquierda
+La tabla se llena por filas, de izquierda a derecha. Al calcular $(i,j)$, los tres
+vecinos que necesita ya están calculados, pues se encuentran en la fila anterior o más a la izquierda
 en la misma fila.
 
 \textbf{Correctitud.} Por inducción sobre $i + j$. El caso base $D[1,1]$ es correcto. Si
 $D$ es correcto para todas las celdas con suma menor que $i + j$, los tres vecinos guardan
 su costo óptimo. Todo alineamiento hasta $(i,j)$ pasa por uno de ellos justo antes, y por
-la subestructura óptima su costo es al menos $c(i,j)$ más el óptimo de ese vecino. Y ese
-valor se alcanza: basta tomar el alineamiento óptimo del vecino y agregarle $(i,j)$. La
+la subestructura óptima su costo es al menos $c(i,j)$ más el óptimo de ese vecino. Ese
+valor se alcanza al tomar el alineamiento óptimo del vecino y agregarle $(i,j)$. La
 recurrencia toma el menor de los tres, así que $D[i,j]$ es exactamente el mínimo.
 
 \subsubsection*{Reconstrucción del alineamiento}
 
-La tabla guarda costos, no caminos. Para recuperar el alineamiento se recorre la tabla
-hacia atrás:
+Para recuperar un alineamiento óptimo se recorre la tabla hacia atrás:
 \begin{enumerate}[label=\arabic*.]
   \item Se parte en $(n,m)$.
   \item Se miran los tres vecinos $(i-1,j-1)$, $(i-1,j)$ e $(i,j-1)$ y se avanza al que
@@ -175,17 +111,21 @@ hacia atrás:
         final el horizontal.
   \item Se repite hasta llegar a $(1,1)$ y se invierte la lista de pares.
 \end{enumerate}
-Esto funciona porque $D[i,j] - c(i,j)$ es justamente el mínimo de los tres vecinos. El
+El procedimiento es correcto porque $D[i,j] - c(i,j)$ es el mínimo de los tres vecinos. El
 vecino elegido es uno por el que pasa algún alineamiento óptimo, y al repetir el argumento
 celda a celda se arma un camino completo de costo $D[n,m]$. Como los centinelas valen
-$\infty$, el recorrido nunca se sale de la tabla.
+$\infty$, el recorrido nunca abandona la tabla.
 
 % ============================================================
 \subsection{Instancia manual}
 \label{sec:p1-manual}
 
 Con $X = (1,2,3,8)$ e $Y = (1,3,8)$ se tiene $n = 4$ y $m = 3$. Los costos locales
-$c(i,j) = |x_i - y_j|$ son los de la \cref{fig:p1-tablero}. Llenamos $D$ fila por fila con
+$c(i,j) = |x_i - y_j|$ son:
+\[
+  c = \begin{pmatrix} 0 & 2 & 7 \\ 1 & 1 & 6 \\ 2 & 0 & 5 \\ 7 & 5 & 0 \end{pmatrix},
+\]
+con filas indexadas por $i$ y columnas por $j$. La tabla $D$ se llena fila por fila con
 la recurrencia; en cada $\min\{\cdot\}$ el orden es diagonal, vertical, horizontal.
 \begin{itemize}
   \item Fila 1: $D[1,1] = 0$, $\; D[1,2] = 2 + 0 = 2$, $\; D[1,3] = 7 + 2 = 9$.
@@ -214,10 +154,10 @@ la recurrencia; en cada $\min\{\cdot\}$ el orden es diagonal, vertical, horizont
   \end{tabular}
 \end{table}
 
-\textbf{Reconstrucción.} Partimos en $(4,3)$. Sus vecinos valen $1$ (diagonal), $6$
-(vertical) y $6$ (horizontal), así que vamos a $(3,2)$. Ahí los vecinos valen $1$
-(diagonal), $1$ (vertical) y $3$ (horizontal). Hay empate entre diagonal y vertical, y la
-regla manda al diagonal, $(2,1)$. Desde $(2,1)$ la única opción finita es $(1,1)$.
+\textbf{Reconstrucción.} Desde $(4,3)$, los vecinos valen $1$ (diagonal), $6$ (vertical)
+y $6$ (horizontal), por lo que se retrocede a $(3,2)$. En $(3,2)$ los vecinos valen $1$
+(diagonal), $1$ (vertical) y $3$ (horizontal); el empate se resuelve a favor del paso
+diagonal, $(2,1)$. Desde $(2,1)$ el único vecino con valor finito es $(1,1)$.
 
 \begin{resultado}
 El costo óptimo es $D[4,3] = 1$, con el alineamiento
@@ -227,10 +167,8 @@ El costo óptimo es $D[4,3] = 1$, con el alineamiento
 cuyo costo es $c(1,1) + c(2,1) + c(3,2) + c(4,3) = 0 + 1 + 0 + 0 = 1$.
 \end{resultado}
 
-En palabras: $y_1 = 1$ se empareja dos veces, con $x_1 = 1$ y con $x_2 = 2$, y luego $3$
-con $3$ y $8$ con $8$. El único desajuste es emparejar el $2$ de $X$ con el $1$ de $Y$. El
-camino $(1,1) \to (2,2) \to (3,2) \to (4,3)$ también cuesta $1$; hay dos alineamientos
-óptimos y la regla de desempate elige el primero.
+El alineamiento $(1,1) \to (2,2) \to (3,2) \to (4,3)$ también tiene costo $1$; de los dos
+alineamientos óptimos, la regla de desempate selecciona el primero.
 
 % ============================================================
 \subsection{Implementación y resultados}
@@ -275,9 +213,8 @@ def reconstruir(D):
     camino.reverse()
     return camino
 \end{lstlisting}
-El desempate sale solo: se parte con el vecino diagonal y solo se cambia si otro es
-estrictamente menor. Así, si el vertical empata con el diagonal gana el diagonal, y si el
-horizontal empata con el vertical gana el vertical.
+Como se parte del vecino diagonal y solo se reemplaza por otro estrictamente menor, los
+empates se resuelven con la prioridad diagonal, vertical, horizontal.
 
 \textbf{Búsqueda exhaustiva.} \texttt{exhaustivo} prueba por recursión todos los
 alineamientos válidos desde $(i,j)$ y devuelve el costo mínimo y cuántos alineamientos
@@ -302,7 +239,7 @@ def exhaustivo(X, Y, i=1, j=1):
 Para la instancia manual, la búsqueda exhaustiva recorre los $25$ alineamientos válidos
 entre $(1,1)$ y $(4,3)$ y encuentra un costo mínimo de $1$, igual al de DTW. El programa
 reproduce además la \cref{tab:p1-D} y el alineamiento calculados a mano. La búsqueda
-exhaustiva solo sirve para casos chicos: la cantidad de alineamientos válidos crece de forma
+exhaustiva solo es viable en instancias pequeñas, ya que la cantidad de alineamientos válidos crece de forma
 exponencial con $n$ y $m$, mientras que DTW revisa cada celda una sola vez.
 
 \subsubsection*{Resultados de las tres instancias}
@@ -324,17 +261,13 @@ exponencial con $n$ y $m$, mientras que DTW revisa cada celda una sola vez.
 \end{table}
 
 Los alineamientos reconstruidos tienen $4$, $50$ y $208$ pares, respectivamente, y en los
-tres casos la suma de los costos locales del camino coincide con $D[n,m]$. En las
-instancias sintéticas $Y$ es más larga que $X$, igual que una misma señal grabada más lento.
-Un alineamiento tiene al menos $\max(n,m)$ pares; en el Sintético 2 tiene $208 > 200$, así
-que DTW repitió observaciones para absorber tanto la diferencia de velocidad como las
-perturbaciones.
+tres casos la suma de los costos locales del camino coincide con $D[n,m]$. 
 
 % ============================================================
 \subsection{Complejidad}
 \label{sec:p1-complejidad}
 
-Usamos el modelo de costo del enunciado: cada operación aritmética, comparación y acceso
+Se usa el modelo de costo del enunciado: cada operación aritmética, comparación y acceso
 elemental cuesta $\T{1}$, pero $n$ y $m$ son variables.
 
 \subsubsection*{Tiempo}
@@ -388,10 +321,8 @@ for i in range(1, n + 1):
 \end{lstlisting}
 Como DTW es simétrico ($|x_i - y_j| = |y_j - x_i|$ y los pasos vertical y horizontal se
 intercambian), se puede dejar la serie más corta en las columnas. Así el espacio extra baja a
-$\T{\min(n,m)}$ y el tiempo sigue siendo $\T{nm}$. El precio es que ya no se puede
-reconstruir el alineamiento, porque las filas antiguas se borran. Si se necesitan las dos
-cosas, hay técnicas de dividir para conquistar (como la de Hirschberg) que recuperan el
-camino en espacio lineal, a cambio de un factor constante más de tiempo.
+$\T{\min(n,m)}$ y el tiempo sigue siendo $\T{nm}$. Con esta variante
+no es posible reconstruir el alineamiento, porque las filas anteriores se descartan.
 
 \begin{table}[H]
   \centering
