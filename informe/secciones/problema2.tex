@@ -68,8 +68,8 @@ Dijkstra compara el costo total desde $S$, $d[v]$, y no el peso de una arista ai
 regla ``tomar siempre la arista de menor peso que sale del vértice actual'' no es correcta.
 Por ejemplo, con $w(S,A) = 1$, $w(A,T) = 10$ y $w(S,T) = 5$, esa regla toma $S \to A$ y
 luego $A \to T$, con costo $11$, mientras que $\delta(S,T) = 5$. Dijkstra, en cambio, tras
-fijar $S$ tiene $d[A] = 1$ y $d[T] = 5$; fija $A$, la relajación de $A \to T$ da
-$11 \not< 5$, y $T$ se fija con $d[T] = 5$. El ejemplo del enunciado muestra lo mismo: la
+fijar $S$ tiene $d[A] = 1$ y $d[T] = 5$. Luego fija $A$, la relajación de $A \to T$ da
+$11 \not< 5$ y $T$ se fija con $d[T] = 5$. El ejemplo del enunciado muestra lo mismo: la
 arista directa $S \to B$ cuesta $7$, mientras que $S \to A \to B$ cuesta $3$.
 
 % ============================================================
@@ -113,21 +113,21 @@ Las actualizaciones de cada paso son:
   \item Se fija $S$ ($d = 0$). $S \to A$: $d[A]$ pasa de $\infty$ a $6$. $S \to B$: $d[B]$
         pasa de $\infty$ a $2$. $S \to C$: $d[C]$ pasa de $\infty$ a $7$. Los tres quedan con
         predecesor $S$.
-  \item Se fija $B$ ($d = 2$). $B \to A$: $2 + 2 = 4 < 6$, así que $d[A] = 4$ con
+  \item Se fija $B$ ($d = 2$). $B \to A$: $2 + 2 = 4 < 6$ y $d[A]$ baja a $4$, con
         predecesor $B$. $B \to D$: $d[D]$ pasa de $\infty$ a $7$ con predecesor $B$.
-  \item Se fija $A$ ($d = 4$). $A \to C$: $4 + 1 = 5 < 7$, así que $d[C] = 5$ con
-        predecesor $A$. $A \to D$: $4 + 3 = 7$ no mejora estrictamente $7$, así que $D$
-        conserva el predecesor $B$.
+  \item Se fija $A$ ($d = 4$). $A \to C$: $4 + 1 = 5 < 7$ y $d[C]$ baja a $5$, con
+        predecesor $A$. $A \to D$: $4 + 3 = 7$ no mejora estrictamente $7$ y $D$ conserva el
+        predecesor $B$.
   \item Se fija $C$ ($d = 5$). $C \to E$: $d[E]$ pasa de $\infty$ a $8$. $C \to T$: $d[T]$
         pasa de $\infty$ a $14$. Ambos con predecesor $C$.
-  \item Se fija $D$ ($d = 7$). $D \to E$: $7 + 1 = 8$ no mejora $8$, así que $E$ conserva el
-        predecesor $C$. $D \to T$: $7 + 6 = 13 < 14$, así que $d[T] = 13$ con predecesor $D$.
-  \item Se fija $E$ ($d = 8$). $E \to T$: $8 + 2 = 10 < 13$, así que $d[T] = 10$ con
+  \item Se fija $D$ ($d = 7$). $D \to E$: $7 + 1 = 8$ no mejora $8$ y $E$ conserva el
+        predecesor $C$. $D \to T$: $7 + 6 = 13 < 14$ y $d[T]$ baja a $13$, con predecesor $D$.
+  \item Se fija $E$ ($d = 8$). $E \to T$: $8 + 2 = 10 < 13$ y $d[T]$ baja a $10$, con
         predecesor $E$.
   \item Se fija $T$ ($d = 10$). No tiene aristas de salida y no quedan pendientes.
 \end{enumerate}
-En ningún paso hubo empate al elegir el vértice a fijar, así que la regla alfabética no se
-usó. La regla de mejora estricta sí se aplicó dos veces ($A \to D$ y $D \to E$): no cambia
+En ningún paso hubo empate al elegir el vértice a fijar, por lo que la regla alfabética no
+se usó. La regla de mejora estricta sí se aplicó dos veces ($A \to D$ y $D \to E$): no cambia
 ninguna distancia, pero decide qué predecesor queda guardado.
 
 \begin{resultado}
@@ -142,14 +142,14 @@ $T$ ($T \gets E \gets C \gets A \gets B \gets S$) se obtiene
 \subsection{La elección greedy es segura}
 \label{sec:p2-demostracion}
 
-Se demuestra que, cuando Dijkstra fija el vértice $u$ de menor distancia tentativa,
-$d[u] = \delta(S,u)$; es decir, el valor fijado es definitivo. Se usan dos lemas.
+Demostramos que, cuando Dijkstra fija el vértice $u$ de menor distancia tentativa,
+$d[u] = \delta(S,u)$. Es decir, el valor fijado es definitivo. Usamos dos lemas.
 
 \begin{lema}\label{lema:cota}
 En todo momento $d[v] \ge \delta(S,v)$ para todo $v$.
 \end{lema}
 \begin{proof}
-Cada valor finito de $d[v]$ se obtiene como $d[u] + w(u,v)$ con $\mathrm{pred}[v] = u$, así
+Cada valor finito de $d[v]$ se obtiene como $d[u] + w(u,v)$ con $\mathrm{pred}[v] = u$, por lo
 que es el costo de un camino real de $S$ a $v$, el que se arma siguiendo los predecesores.
 Ningún camino cuesta menos que la distancia.
 \end{proof}
@@ -171,29 +171,29 @@ Por inducción sobre la cantidad de vértices fijados. Sea $F$ el conjunto de v�
 fijados.
 
 \textbf{Caso base.} El primer vértice fijado es $S$, con $d[S] = 0$. Como los pesos son no
-negativos, ningún camino cuesta menos que $0$, así que $\delta(S,S) = 0 = d[S]$.
+negativos, ningún camino cuesta menos que $0$ y $\delta(S,S) = 0 = d[S]$.
 
 \textbf{Paso inductivo.} Supongamos que todo $x \in F$ cumple $d[x] = \delta(S,x)$ y que
 ahora se fija $u$, el pendiente con menor $d$. Supongamos, por contradicción, que
-$d[u] \ne \delta(S,u)$. Por el \cref{lema:cota}, $d[u] > \delta(S,u)$; en particular
+$d[u] \ne \delta(S,u)$. Por el \cref{lema:cota}, $d[u] > \delta(S,u)$. En particular,
 $\delta(S,u) < \infty$ y existe un camino mínimo $P$ de $S$ a $u$. $P$ empieza en $S \in F$
 y termina en $u \notin F$. Sea $y$ el primer vértice de $P$ que no está en $F$ y $x$ el
 vértice anterior a $y$ en $P$, que sí está en $F$ (puede ocurrir que $y = u$).
 \begin{enumerate}[label=(\roman*)]
-  \item Cuando $x$ se fijó, se relajó $x \to y$, así que desde entonces
+  \item Cuando $x$ se fijó, se relajó $x \to y$, y desde entonces
         $d[y] \le d[x] + w(x,y)$.
   \item Por hipótesis de inducción $d[x] = \delta(S,x)$, y por el \cref{lema:subcamino}
         $\delta(S,x) + w(x,y) = \delta(S,y)$. Luego $d[y] \le \delta(S,y)$.
-  \item $y$ aparece en $P$ antes que $u$ (o es $u$) y los pesos son no negativos, así que
-        el tramo de $P$ entre $y$ y $u$ cuesta al menos $0$: $\delta(S,y) \le \delta(S,u)$.
+  \item $y$ aparece en $P$ antes que $u$ (o es $u$) y los pesos son no negativos, por lo
+        que el tramo de $P$ entre $y$ y $u$ cuesta al menos $0$: $\delta(S,y) \le \delta(S,u)$.
 \end{enumerate}
-Juntando, $d[y] \le \delta(S,y) \le \delta(S,u) < d[u]$. Pero $y$ está pendiente y $u$ se
-eligió por tener la menor $d$ entre los pendientes, así que $d[u] \le d[y]$. Esto es una
-contradicción, y por lo tanto $d[u] = \delta(S,u)$.
+De (i) a (iii), $d[y] \le \delta(S,y) \le \delta(S,u) < d[u]$. Pero $y$ está pendiente y $u$
+se eligió por tener la menor $d$ entre los pendientes, lo que implica $d[u] \le d[y]$. Esta
+contradicción muestra que $d[u] = \delta(S,u)$.
 \end{proof}
 
 Al terminar, todos los vértices alcanzables están fijados con su distancia real. Además,
-cada predecesor $\mathrm{pred}[v] = u$ cumple $d[v] = d[u] + w(u,v)$, así que seguir los
+cada predecesor $\mathrm{pred}[v] = u$ cumple $d[v] = d[u] + w(u,v)$, por lo que seguir los
 predecesores desde $T$ arma un camino de costo exactamente $\delta(S,T)$.
 
 % ============================================================
@@ -243,17 +243,18 @@ Hay tres detalles:
 \begin{itemize}
   \item \textbf{Eliminación perezosa.} \texttt{heapq} no permite bajar la prioridad de un
         elemento que ya está en el heap. Cuando $d[v]$ mejora se inserta un par nuevo
-        $(d[v], v)$ y el viejo queda adentro. Si después sale un par de un vértice ya
+        $(d[v], v)$ y el anterior permanece en el heap. Si después sale un par de un vértice ya
         fijado, se descarta. Así cada vértice se procesa una sola vez.
   \item \textbf{Desempate alfabético.} El heap guarda pares (distancia, nombre) y Python
         compara tuplas elemento por elemento. Si dos distancias son iguales, sale primero el
         nombre alfabéticamente menor.
-  \item \textbf{Mejora estricta.} La condición usa $<$ y no $\le$, así que un empate no
+  \item \textbf{Mejora estricta.} Como la condición usa $<$ y no $\le$, un empate no
         cambia el predecesor.
 \end{itemize}
 
 \textbf{Recuperar la ruta.} \texttt{camino} sigue los predecesores desde $T$ hasta $S$ e
-invierte la lista, y \texttt{suma\_pesos} suma los pesos de sus aristas leyéndolos del grafo:
+invierte la lista. \texttt{suma\_pesos} suma los pesos de las aristas de la ruta, tomados
+del grafo:
 \begin{lstlisting}
 def camino(pred, t):
     ruta = []
@@ -329,19 +330,19 @@ adyacencia y heap binario.
         su lista de salida. Sumando sobre todos los vértices, cada arista se revisa
         exactamente una vez: $|E|$ relajaciones de costo $\T{1}$ cada una, más una inserción
         en el heap si hay mejora.
-  \item \textbf{Heap.} Hay una inserción inicial y a lo más una por relajación exitosa, así
-        que hay a lo más $|E| + 1$ inserciones, y como cada extracción saca algo insertado,
-        también a lo más $|E| + 1$ extracciones. El heap nunca tiene más de $|E| + 1$
+  \item \textbf{Heap.} Hay una inserción inicial y a lo más una por relajación exitosa, lo que
+        da a lo más $|E| + 1$ inserciones. Cada extracción saca un elemento insertado, de modo
+        que también hay a lo más $|E| + 1$ extracciones. El heap nunca tiene más de $|E| + 1$
         elementos, y en un heap binario cada inserción o extracción cuesta
         $\Oh{\log(|E| + 1)}$.
 \end{itemize}
 Como no hay aristas repetidas entre el mismo par de vértices, $|E| \le |V|^2$ y
-$\log |E| \le 2 \log |V|$. Sumando todo:
+$\log |E| \le 2 \log |V|$. En total:
 \[
   T(|V|, |E|) = \T{|V| + |E|} + \Oh{(|E| + 1)\log |V|} = \Oh{(|V| + |E|)\log |V|}.
 \]
 Si todos los vértices son alcanzables desde $S$, $|E| \ge |V| - 1$ y la cota se puede
-escribir $\Oh{|E| \log |V|}$. En los grafos sintéticos $|E| = 4|V|$, así que el tiempo es
+escribir $\Oh{|E| \log |V|}$. En los grafos sintéticos $|E| = 4|V|$ y el tiempo queda en
 $\Oh{|V| \log |V|}$. La versión con un heap que permite disminuir prioridades
 (\emph{decrease-key}) hace $|V|$ extracciones y a lo más $|E|$ disminuciones, cada una en
 $\Oh{\log |V|}$, y llega a la misma cota. Reconstruir el camino recorre a lo más $|V| - 1$
@@ -376,11 +377,11 @@ $\Oh{|V|}$. El espacio total es $\T{|V| + |E|}$.
 
 La demostración del \cref{sec:p2-demostracion} usó los pesos no negativos en el paso
 (iii), para afirmar que $\delta(S,y) \le \delta(S,u)$, es decir, que seguir avanzando por un
-camino nunca lo abarata. Con una arista negativa eso deja de ser cierto: un camino que hoy
-se ve caro podría abaratarse más adelante, y Dijkstra ya habría fijado un valor que nunca
+camino nunca lo abarata. Con una arista negativa eso deja de ser cierto. Un camino que en un
+momento parece caro puede abaratarse más adelante, cuando Dijkstra ya fijó un valor que no
 vuelve a revisar.
 
 Por ejemplo, con $w(S,A) = 2$, $w(S,B) = 3$ y $w(B,A) = -2$, Dijkstra fija $S$ y deja
 $d[A] = 2$ y $d[B] = 3$. Luego fija $A$, porque $2 < 3$. Cuando
 fija $B$ y revisa $B \to A$, el camino $3 + (-2) = 1$ sería mejor, pero $A$ ya está fijado y
-no se corrige, así que el resultado $d[A] = 2$ es incorrecto.
+no se corrige. El resultado $d[A] = 2$ es incorrecto.

@@ -29,9 +29,9 @@ diagonal, luego el vertical y, finalmente, el horizontal.
 \end{enumerate}
 \end{enunciado}
 
-DTW compara dos secuencias que pueden avanzar a distinta velocidad: en vez de emparejar
-$x_i$ con $y_i$, busca el emparejamiento monótono de costo mínimo, permitiendo que una
-observación se repita. En toda la sección, $i$ indexa las filas de la tabla (avanza en $X$)
+DTW compara dos secuencias que pueden avanzar a distinta velocidad. En lugar de emparejar
+$x_i$ con $y_i$, busca el emparejamiento monótono de costo mínimo, en el que una
+observación puede repetirse. En toda la sección, $i$ indexa las filas de la tabla (avanza en $X$)
 y $j$ las columnas (avanza en $Y$). Llamamos \emph{paso diagonal} al que viene de
 $(i-1,j-1)$, \emph{paso vertical} al que viene de $(i-1,j)$ y \emph{paso horizontal} al que
 viene de $(i,j-1)$.
@@ -42,7 +42,7 @@ viene de $(i,j-1)$.
 
 \subsubsection*{Subproblema}
 
-Se define
+Definimos
 \[
   D[i,j] = \text{costo mínimo de un alineamiento que parte en } (1,1) \text{ y termina en }
   (i,j),
@@ -99,7 +99,7 @@ $D$ es correcto para todas las celdas con suma menor que $i + j$, los tres vecin
 su costo óptimo. Todo alineamiento hasta $(i,j)$ pasa por uno de ellos justo antes, y por
 la subestructura óptima su costo es al menos $c(i,j)$ más el óptimo de ese vecino. Ese
 valor se alcanza al tomar el alineamiento óptimo del vecino y agregarle $(i,j)$. La
-recurrencia toma el menor de los tres, así que $D[i,j]$ es exactamente el mínimo.
+recurrencia toma el menor de los tres, por lo que $D[i,j]$ es exactamente el mínimo.
 
 \subsubsection*{Reconstrucción del alineamiento}
 
@@ -126,7 +126,7 @@ $c(i,j) = |x_i - y_j|$ son:
   c = \begin{pmatrix} 0 & 2 & 7 \\ 1 & 1 & 6 \\ 2 & 0 & 5 \\ 7 & 5 & 0 \end{pmatrix},
 \]
 con filas indexadas por $i$ y columnas por $j$. La tabla $D$ se llena fila por fila con
-la recurrencia; en cada $\min\{\cdot\}$ el orden es diagonal, vertical, horizontal.
+la recurrencia. En cada $\min\{\cdot\}$ el orden es diagonal, vertical, horizontal.
 \begin{itemize}
   \item Fila 1: $D[1,1] = 0$, $\; D[1,2] = 2 + 0 = 2$, $\; D[1,3] = 7 + 2 = 9$.
   \item Fila 2: $D[2,1] = 1 + 0 = 1$, $\; D[2,2] = 1 + \min\{0, 2, 1\} = 1$,
@@ -156,7 +156,7 @@ la recurrencia; en cada $\min\{\cdot\}$ el orden es diagonal, vertical, horizont
 
 \textbf{Reconstrucción.} Desde $(4,3)$, los vecinos valen $1$ (diagonal), $6$ (vertical)
 y $6$ (horizontal), por lo que se retrocede a $(3,2)$. En $(3,2)$ los vecinos valen $1$
-(diagonal), $1$ (vertical) y $3$ (horizontal); el empate se resuelve a favor del paso
+(diagonal), $1$ (vertical) y $3$ (horizontal), y el empate se resuelve a favor del paso
 diagonal, $(2,1)$. Desde $(2,1)$ el único vecino con valor finito es $(1,1)$.
 
 \begin{resultado}
@@ -167,7 +167,7 @@ El costo óptimo es $D[4,3] = 1$, con el alineamiento
 cuyo costo es $c(1,1) + c(2,1) + c(3,2) + c(4,3) = 0 + 1 + 0 + 0 = 1$.
 \end{resultado}
 
-El alineamiento $(1,1) \to (2,2) \to (3,2) \to (4,3)$ también tiene costo $1$; de los dos
+El alineamiento $(1,1) \to (2,2) \to (3,2) \to (4,3)$ también tiene costo $1$. De los dos
 alineamientos óptimos, la regla de desempate selecciona el primero.
 
 % ============================================================
@@ -236,8 +236,9 @@ def exhaustivo(X, Y, i=1, j=1):
 Para la instancia manual, la búsqueda exhaustiva recorre los $25$ alineamientos válidos
 entre $(1,1)$ y $(4,3)$ y encuentra un costo mínimo de $1$, igual al de DTW. El programa
 reproduce además la \cref{tab:p1-D} y el alineamiento calculados a mano. La búsqueda
-exhaustiva solo es viable en instancias pequeñas, ya que la cantidad de alineamientos válidos crece de forma
-exponencial con $n$ y $m$, mientras que DTW revisa cada celda una sola vez.
+exhaustiva solo es viable en instancias pequeñas, porque la cantidad de alineamientos
+válidos crece de forma exponencial con $n$ y $m$. DTW, en cambio, revisa cada celda una sola
+vez.
 
 \subsubsection*{Resultados de las tres instancias}
 
@@ -264,7 +265,7 @@ tres casos la suma de los costos locales del camino coincide con $D[n,m]$.
 \subsection{Complejidad}
 \label{sec:p1-complejidad}
 
-Se usa el modelo de costo del enunciado: cada operación aritmética, comparación y acceso
+Usamos el modelo de costo del enunciado: cada operación aritmética, comparación y acceso
 elemental cuesta $\T{1}$, pero $n$ y $m$ son variables.
 
 \subsubsection*{Tiempo}
@@ -280,19 +281,19 @@ elemental cuesta $\T{1}$, pero $n$ y $m$ son variables.
           T_{\text{llenado}}(n,m) = \sum_{i=1}^{n} \sum_{j=1}^{m} \T{1} = \T{nm}.
         \]
   \item \textbf{Reconstruir.} Cada paso hacia atrás baja $i + j$ en $1$ o en $2$. Se parte
-        con $i + j = n + m$ y se termina con $i + j = 2$, así que hay a lo más $n + m - 2$
-        pasos. También hay al menos $\max(n,m) - 1$, porque cada paso baja $i$ en a lo más
+        con $i + j = n + m$ y se termina con $i + j = 2$, por lo que hay a lo más
+        $n + m - 2$ pasos. También hay al menos $\max(n,m) - 1$, porque cada paso baja $i$ en a lo más
         $1$ y $j$ en a lo más $1$. Cada paso compara tres valores en $\T{1}$, e invertir la
-        lista cuesta lo mismo que su largo. La reconstrucción es $\T{n+m}$.
+        lista es lineal en su largo. La reconstrucción es $\T{n+m}$.
 \end{itemize}
-Sumando las tres partes:
+En total:
 \[
   T(n,m) = \T{nm} + \T{nm} + \T{n+m} = \T{nm}.
 \]
 La reconstrucción no cambia el orden, porque para $n, m \ge 1$ se cumple
 $nm \ge \max(n,m) \ge (n+m)/2$. Leer el archivo cuesta $\T{n+m}$, más
-$\Oh{n\log n + m\log m}$ si hay que ordenar por índice; es un preprocesamiento aparte del
-algoritmo.
+$\Oh{n\log n + m\log m}$ si hay que ordenar por índice. Ese preprocesamiento queda fuera
+del algoritmo.
 
 \subsubsection*{Espacio}
 
