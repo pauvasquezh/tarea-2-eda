@@ -69,8 +69,9 @@ regla ``tomar siempre la arista de menor peso que sale del vértice actual'' no 
 Por ejemplo, con $w(S,A) = 1$, $w(A,T) = 10$ y $w(S,T) = 5$, esa regla toma $S \to A$ y
 luego $A \to T$, con costo $11$, mientras que $\delta(S,T) = 5$. Dijkstra, en cambio, tras
 fijar $S$ tiene $d[A] = 1$ y $d[T] = 5$. Luego fija $A$, la relajación de $A \to T$ da
-$11 \not< 5$ y $T$ se fija con $d[T] = 5$. El ejemplo del enunciado muestra lo mismo: la
-arista directa $S \to B$ cuesta $7$, mientras que $S \to A \to B$ cuesta $3$.
+$11 \not< 5$ y $T$ se fija con $d[T] = 5$. El ejemplo del enunciado ilustra otra idea: la
+ruta directa no siempre es la mejor, porque $S \to B$ cuesta $7$ y $S \to A \to B$ cuesta $3$.
+En ese caso la regla de la arista de menor peso sí encuentra el óptimo.
 
 % ============================================================
 \subsection{Ejecución en la instancia manual}
@@ -149,9 +150,19 @@ $d[u] = \delta(S,u)$. Es decir, el valor fijado es definitivo. Usamos dos lemas.
 En todo momento $d[v] \ge \delta(S,v)$ para todo $v$.
 \end{lema}
 \begin{proof}
-Cada valor finito de $d[v]$ se obtiene como $d[u] + w(u,v)$ con $\mathrm{pred}[v] = u$, por lo
-que es el costo de un camino real de $S$ a $v$, el que se arma siguiendo los predecesores.
-Ningún camino cuesta menos que la distancia.
+Por inducción sobre la cantidad de relajaciones que modifican $d$. Al inicio,
+$d[S] = 0 = \delta(S,S)$, porque con pesos no negativos ningún camino cuesta menos que $0$, y
+$d[v] = \infty \ge \delta(S,v)$ para $v \ne S$. Supongamos que la desigualdad vale para todos
+los vértices antes de una relajación que actualiza $d[v] \gets d[u] + w(u,v)$. Por hipótesis
+de inducción, $d[u] \ge \delta(S,u)$. Además, un camino mínimo de $S$ a $u$ seguido de la
+arista $u \to v$ es un camino de $S$ a $v$, por lo que
+$\delta(S,v) \le \delta(S,u) + w(u,v)$ (desigualdad triangular). Entonces
+\[
+  d[v] = d[u] + w(u,v) \ge \delta(S,u) + w(u,v) \ge \delta(S,v).
+\]
+Los demás valores de $d$ no cambian, así que la desigualdad se mantiene. Es la propiedad de
+cota superior de Cormen et al.\ (2009, lema 24.11).\footnote{T.~H. Cormen, C.~E. Leiserson,
+R.~L. Rivest y C. Stein, \emph{Introduction to Algorithms}, 3.ª ed., MIT Press, 2009.}
 \end{proof}
 
 \begin{lema}\label{lema:subcamino}
@@ -336,12 +347,14 @@ adyacencia y heap binario.
         elementos, y en un heap binario cada inserción o extracción cuesta
         $\Oh{\log(|E| + 1)}$.
 \end{itemize}
-Como no hay aristas repetidas entre el mismo par de vértices, $|E| \le |V|^2$ y
+Suponemos que no hay aristas repetidas entre el mismo par de vértices. El enunciado no lo
+garantiza, pero se cumple en los tres archivos CSV. Con ese supuesto, $|E| \le |V|^2$ y
 $\log |E| \le 2 \log |V|$. En total:
 \[
   T(|V|, |E|) = \T{|V| + |E|} + \Oh{(|E| + 1)\log |V|} = \Oh{(|V| + |E|)\log |V|}.
 \]
-Si todos los vértices son alcanzables desde $S$, $|E| \ge |V| - 1$ y la cota se puede
+Si hubiera aristas paralelas, la cota quedaría como $\Oh{(|V| + |E|)\log |E|}$. Si todos
+los vértices son alcanzables desde $S$, $|E| \ge |V| - 1$ y la cota se puede
 escribir $\Oh{|E| \log |V|}$. En los grafos sintéticos $|E| = 4|V|$ y el tiempo queda en
 $\Oh{|V| \log |V|}$. La versión con un heap que permite disminuir prioridades
 (\emph{decrease-key}) hace $|V|$ extracciones y a lo más $|E|$ disminuciones, cada una en
