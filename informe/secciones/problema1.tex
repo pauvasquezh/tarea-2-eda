@@ -30,8 +30,8 @@ diagonal, luego el vertical y, finalmente, el horizontal.
 \end{enunciado}
 
 DTW compara dos secuencias que pueden avanzar a distinta velocidad. En lugar de emparejar
-$x_i$ con $y_i$, busca el emparejamiento monótono de costo mínimo, en el que una
-observación puede repetirse. En toda la sección, $i$ indexa las filas de la tabla (avanza en $X$)
+cada $x_i$ con el $y_i$ de la misma posición, busca la forma más barata de emparejarlas en
+orden, y deja que una observación se empareje con varias de la otra secuencia. En toda la sección, $i$ indexa las filas de la tabla (avanza en $X$)
 y $j$ las columnas (avanza en $Y$). Llamamos \emph{paso diagonal} al que viene de
 $(i-1,j-1)$, \emph{paso vertical} al que viene de $(i-1,j)$ y \emph{paso horizontal} al que
 viene de $(i,j-1)$.
