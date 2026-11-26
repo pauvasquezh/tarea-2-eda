@@ -200,11 +200,8 @@ predecesores desde $T$ arma un camino de costo exactamente $\delta(S,T)$.
 \subsection{Implementación y resultados}
 \label{sec:p2-implementacion}
 
-El código está en \texttt{dijkstra.py}. Usa diccionarios, listas y conjuntos de Python, el
-módulo \texttt{csv} para leer los archivos y el módulo \texttt{heapq}, que solo entrega las
-operaciones de un heap binario (insertar y sacar el mínimo). Dijkstra está escrito completo,
-sin bibliotecas de grafos. Se ejecuta con \texttt{python3 dijkstra.py} desde la carpeta de
-la tarea y corre las tres instancias.
+La implementación está en \texttt{dijkstra.py}. El heap binario es el del módulo
+\texttt{heapq}.
 
 \textbf{Listas de adyacencia.} \texttt{leer\_grafo} arma un diccionario que a cada vértice
 $u$ le asocia la lista de pares $(v, w)$ de sus aristas de salida:
