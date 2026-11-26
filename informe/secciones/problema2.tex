@@ -1,0 +1,431 @@
+\section{Problema 2: Algoritmos greedy para planificar rutas con Dijkstra}
+\label{sec:p2}
+
+\begin{enunciado}
+\textbf{Contexto en IA.} Un robot autónomo debe desplazarse entre ubicaciones de un entorno.
+Cada conexión disponible tiene un costo no negativo, que representa tiempo o consumo de
+energía. El entorno se modela como un grafo dirigido $G = (V,E)$ con pesos
+$w(u,v) \ge 0$. Se desean encontrar los caminos más cortos desde una posición inicial $S$ a
+todos los vértices alcanzables, en particular a un destino $T$.
+
+\textbf{Instancia manual.} $V = \{S, A, B, C, D, E, T\}$ con las aristas dirigidas
+$S \to A$ (6), $S \to B$ (2), $S \to C$ (7), $B \to A$ (2), $B \to D$ (5), $A \to C$ (1),
+$A \to D$ (3), $C \to E$ (3), $C \to T$ (9), $D \to E$ (1), $D \to T$ (6) y $E \to T$ (2),
+disponibles en \texttt{dijkstra\_manual.csv}. Si dos vértices tienen igual distancia
+tentativa, se selecciona primero el de nombre alfabéticamente menor. Si una relajación no
+mejora estrictamente una distancia, se conserva el predecesor anterior.
+\begin{enumerate}[label=\arabic*.]
+  \item Formule el objetivo del camino mínimo e identifique la elección greedy. Explique por
+        qué no consiste simplemente en elegir la arista de menor peso.
+  \item Ejecute Dijkstra desde $S$ e indique el orden en que se fijan los vértices, las
+        actualizaciones de sus distancias tentativas y el camino hasta $T$, junto con su
+        costo.
+  \item Demuestre que la elección greedy es segura: cuando se fija el vértice $u$ de menor
+        distancia tentativa, $d[u] = \delta(S,u)$.
+  \item Implemente Dijkstra con listas de adyacencia y heap binario, usando predecesores
+        para recuperar rutas. Ejecute la instancia manual y los grafos sintéticos de $60$ y
+        $240$ vértices. Reporte el costo y camino de $S$ a $T$ y compruebe que su costo
+        coincide con la suma de pesos de sus aristas.
+  \item Determine las complejidades temporal y espacial en función de $|V|$ y $|E|$,
+        suponiendo listas de adyacencia y heap binario. Explique por qué Dijkstra necesita
+        pesos no negativos para garantizar correctitud.
+\end{enumerate}
+\end{enunciado}
+
+% ============================================================
+\subsection{Objetivo y elección greedy}
+\label{sec:p2-objetivo}
+
+\subsubsection*{Objetivo}
+
+El costo de un camino $P = (v_0, v_1, \dots, v_k)$ es la suma de los pesos de sus aristas:
+\[
+  w(P) = \sum_{t=1}^{k} w(v_{t-1}, v_t).
+\]
+La \emph{distancia} $\delta(S,v)$ es el menor costo entre todos los caminos de $S$ a $v$, y
+vale $\infty$ si no hay ninguno. El objetivo es calcular $\delta(S,v)$ para todo
+$v \in V$ y entregar un camino de $S$ a $T$ que cueste exactamente $\delta(S,T)$.
+
+\subsubsection*{Cómo trabaja Dijkstra y cuál es la elección greedy}
+
+Dijkstra guarda para cada vértice $v$ una \emph{distancia tentativa} $d[v]$: el costo del
+mejor camino hacia $v$ encontrado hasta ahora. Al inicio $d[S] = 0$ y $d[v] = \infty$ para el
+resto. Los vértices se dividen en \emph{fijados}, cuya distancia ya es definitiva, y
+pendientes. En cada paso:
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Elección greedy.} Entre los vértices pendientes, se fija el de menor $d$. Esa
+        distancia ya no se vuelve a cambiar.
+  \item \textbf{Relajación.} Para cada arista $u \to v$ que sale del vértice recién fijado
+        $u$, si $d[u] + w(u,v) < d[v]$, se actualiza $d[v] \gets d[u] + w(u,v)$ y se anota
+        $\mathrm{pred}[v] \gets u$.
+\end{enumerate}
+La elección es greedy porque toma la mejor opción del momento, el vértice pendiente más
+cercano a $S$, y nunca la deshace.
+
+\subsubsection*{Por qué no es elegir la arista de menor peso}
+
+Lo que Dijkstra compara es el costo total desde $S$ hasta cada vértice, $d[v]$, y no el
+peso de una arista suelta. Elegir siempre la arista más barata que sale del vértice actual
+puede llevar a un camino malo, porque una arista barata puede llevar a un lugar desde donde
+seguir es caro (\cref{fig:p2-arista}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{fig5_arista_minima.pdf}
+  \caption{Desde $S$, la arista más barata es $S \to A$ (peso $1$), pero desde $A$ solo se
+  sigue con peso $10$. El camino directo $S \to T$, de peso $5$, es mejor.}
+  \label{fig:p2-arista}
+\end{figure}
+
+Dijkstra no cae en esa trampa. En ese grafo, después de fijar $S$ tiene $d[A] = 1$ y
+$d[T] = 5$. Fija $A$ porque $1 < 5$, pero al relajar $A \to T$ obtiene $1 + 10 = 11$, que
+no mejora $5$, y $T$ queda con $5$. El ejemplo del enunciado va en la misma línea: ir de
+$S$ a $B$ directo cuesta $7$, pero pasando por $A$ cuesta $2 + 1 = 3$.
+
+% ============================================================
+\subsection{Ejecución en la instancia manual}
+\label{sec:p2-manual}
+
+La \cref{fig:p2-grafo} muestra el grafo de la instancia manual, con la distancia final de
+cada vértice y el camino mínimo de $S$ a $T$ en verde.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig4_grafo.pdf}
+  \caption{Grafo de la instancia manual. En verde, el camino mínimo
+  $S \to B \to A \to C \to E \to T$, de costo $10$.}
+  \label{fig:p2-grafo}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Distancias tentativas después de cada paso. En negrita, el vértice que se fija en
+  ese paso.}
+  \label{tab:p2-pasos}
+  \begin{tabular}{clrrrrrrr}
+    \toprule
+    Paso & Se fija & $S$ & $A$ & $B$ & $C$ & $D$ & $E$ & $T$ \\
+    \midrule
+    0 & ---          & 0 & $\infty$ & $\infty$ & $\infty$ & $\infty$ & $\infty$ & $\infty$ \\
+    1 & $S$ ($d=0$)  & \textbf{0} & 6 & 2 & 7 & $\infty$ & $\infty$ & $\infty$ \\
+    2 & $B$ ($d=2$)  & 0 & 4 & \textbf{2} & 7 & 7 & $\infty$ & $\infty$ \\
+    3 & $A$ ($d=4$)  & 0 & \textbf{4} & 2 & 5 & 7 & $\infty$ & $\infty$ \\
+    4 & $C$ ($d=5$)  & 0 & 4 & 2 & \textbf{5} & 7 & 8 & 14 \\
+    5 & $D$ ($d=7$)  & 0 & 4 & 2 & 5 & \textbf{7} & 8 & 13 \\
+    6 & $E$ ($d=8$)  & 0 & 4 & 2 & 5 & 7 & \textbf{8} & 10 \\
+    7 & $T$ ($d=10$) & 0 & 4 & 2 & 5 & 7 & 8 & \textbf{10} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Las actualizaciones de cada paso son:
+\begin{enumerate}[label=\textbf{Paso \arabic*.}, leftmargin=*, align=left]
+  \item Se fija $S$ ($d = 0$). $S \to A$: $d[A]$ pasa de $\infty$ a $6$. $S \to B$: $d[B]$
+        pasa de $\infty$ a $2$. $S \to C$: $d[C]$ pasa de $\infty$ a $7$. Los tres quedan con
+        predecesor $S$.
+  \item Se fija $B$ ($d = 2$). $B \to A$: $2 + 2 = 4 < 6$, así que $d[A] = 4$ con
+        predecesor $B$. $B \to D$: $d[D]$ pasa de $\infty$ a $7$ con predecesor $B$.
+  \item Se fija $A$ ($d = 4$). $A \to C$: $4 + 1 = 5 < 7$, así que $d[C] = 5$ con
+        predecesor $A$. $A \to D$: $4 + 3 = 7$ no mejora estrictamente $7$, así que $D$
+        conserva el predecesor $B$.
+  \item Se fija $C$ ($d = 5$). $C \to E$: $d[E]$ pasa de $\infty$ a $8$. $C \to T$: $d[T]$
+        pasa de $\infty$ a $14$. Ambos con predecesor $C$.
+  \item Se fija $D$ ($d = 7$). $D \to E$: $7 + 1 = 8$ no mejora $8$, así que $E$ conserva el
+        predecesor $C$. $D \to T$: $7 + 6 = 13 < 14$, así que $d[T] = 13$ con predecesor $D$.
+  \item Se fija $E$ ($d = 8$). $E \to T$: $8 + 2 = 10 < 13$, así que $d[T] = 10$ con
+        predecesor $E$.
+  \item Se fija $T$ ($d = 10$). No tiene aristas de salida y no quedan pendientes.
+\end{enumerate}
+En ningún paso hubo empate al elegir el vértice a fijar, así que la regla alfabética no se
+usó. La regla de mejora estricta sí se aplicó dos veces ($A \to D$ y $D \to E$): no cambia
+ninguna distancia, pero decide qué predecesor queda guardado.
+
+\begin{resultado}
+Orden en que se fijan los vértices: $S, B, A, C, D, E, T$. Siguiendo los predecesores desde
+$T$ ($T \gets E \gets C \gets A \gets B \gets S$) se obtiene
+\[
+  S \to B \to A \to C \to E \to T, \qquad \text{costo } 2 + 2 + 1 + 3 + 2 = 10 = d[T].
+\]
+\end{resultado}
+
+El camino usa $B \to A$ en vez de ir directo de $S$ a $A$ (peso $6$), y pasa por $E$ en vez
+de ir directo de $C$ a $T$ (peso $9$): la ruta más corta no siempre usa la conexión directa.
+
+% ============================================================
+\subsection{La elección greedy es segura}
+\label{sec:p2-demostracion}
+
+Hay que demostrar que cuando Dijkstra fija el vértice $u$ de menor distancia tentativa, se
+cumple $d[u] = \delta(S,u)$. Es decir, el valor que fija ya es la distancia real y nunca
+habrá que corregirlo.
+
+\begin{intuicion}
+Supongamos que Dijkstra está por fijar $u$ con $d[u] = 10$, y que existe un camino $P$ de
+$S$ a $u$ de costo $8$. Ese camino parte en $S$, que está fijado, y termina en $u$, que no
+lo está, así que en algún momento sale del grupo de fijados. Sea $y$ el primer vértice de
+$P$ que está afuera y $x$ el anterior, que está adentro (\cref{fig:p2-demo}). Cuando $x$ se
+fijó, se relajó $x \to y$, así que $d[y]$ es a lo más el costo del tramo de $P$ hasta $y$.
+Como los pesos no son negativos, ese tramo cuesta a lo más $8$. Entonces $d[y] \le 8 < 10$,
+y Dijkstra habría elegido $y$ antes que $u$. Contradicción.
+\end{intuicion}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig6_demostracion.pdf}
+  \caption{El camino $P$ que supuestamente es más corto tiene que salir del conjunto $F$ de
+  vértices fijados por alguna arista $x \to y$.}
+  \label{fig:p2-demo}
+\end{figure}
+
+Usamos dos hechos.
+
+\begin{lema}\label{lema:cota}
+En todo momento $d[v] \ge \delta(S,v)$ para todo $v$.
+\end{lema}
+\begin{proof}
+Cada valor finito de $d[v]$ se obtiene como $d[u] + w(u,v)$ con $\mathrm{pred}[v] = u$, así
+que es el costo de un camino real de $S$ a $v$, el que se arma siguiendo los predecesores.
+Ningún camino cuesta menos que la distancia.
+\end{proof}
+
+\begin{lema}\label{lema:subcamino}
+Si $P$ es un camino mínimo de $S$ a $u$ y $y$ está en $P$, el tramo de $P$ desde $S$ hasta
+$y$ es un camino mínimo hasta $y$.
+\end{lema}
+\begin{proof}
+Si hubiera un camino más barato hasta $y$, se podría poner en lugar de ese tramo y se
+obtendría un camino hasta $u$ más barato que $P$.
+\end{proof}
+
+\begin{proposicion}
+Cuando Dijkstra fija un vértice $u$, se cumple $d[u] = \delta(S,u)$.
+\end{proposicion}
+\begin{proof}
+Por inducción sobre la cantidad de vértices fijados. Sea $F$ el conjunto de vértices
+fijados.
+
+\textbf{Caso base.} El primer vértice fijado es $S$, con $d[S] = 0$. Como los pesos son no
+negativos, ningún camino cuesta menos que $0$, así que $\delta(S,S) = 0 = d[S]$.
+
+\textbf{Paso inductivo.} Supongamos que todo $x \in F$ cumple $d[x] = \delta(S,x)$ y que
+ahora se fija $u$, el pendiente con menor $d$. Supongamos, por contradicción, que
+$d[u] \ne \delta(S,u)$. Por el \cref{lema:cota}, $d[u] > \delta(S,u)$; en particular
+$\delta(S,u) < \infty$ y existe un camino mínimo $P$ de $S$ a $u$. $P$ empieza en $S \in F$
+y termina en $u \notin F$. Sea $y$ el primer vértice de $P$ que no está en $F$ y $x$ el
+vértice anterior a $y$ en $P$, que sí está en $F$ (puede ocurrir que $y = u$).
+\begin{enumerate}[label=(\roman*)]
+  \item Cuando $x$ se fijó, se relajó $x \to y$, así que desde entonces
+        $d[y] \le d[x] + w(x,y)$.
+  \item Por hipótesis de inducción $d[x] = \delta(S,x)$, y por el \cref{lema:subcamino}
+        $\delta(S,x) + w(x,y) = \delta(S,y)$. Luego $d[y] \le \delta(S,y)$.
+  \item $y$ aparece en $P$ antes que $u$ (o es $u$) y los pesos son no negativos, así que
+        el tramo de $P$ entre $y$ y $u$ cuesta al menos $0$: $\delta(S,y) \le \delta(S,u)$.
+\end{enumerate}
+Juntando, $d[y] \le \delta(S,y) \le \delta(S,u) < d[u]$. Pero $y$ está pendiente y $u$ se
+eligió por tener la menor $d$ entre los pendientes, así que $d[u] \le d[y]$. Esto es una
+contradicción, y por lo tanto $d[u] = \delta(S,u)$.
+\end{proof}
+
+Al terminar, todos los vértices alcanzables están fijados con su distancia real. Además,
+cada predecesor $\mathrm{pred}[v] = u$ cumple $d[v] = d[u] + w(u,v)$, así que seguir los
+predecesores desde $T$ arma un camino de costo exactamente $\delta(S,T)$.
+
+% ============================================================
+\subsection{Implementación y resultados}
+\label{sec:p2-implementacion}
+
+El código está en \texttt{dijkstra.py}. Usa diccionarios, listas y conjuntos de Python, el
+módulo \texttt{csv} para leer los archivos y el módulo \texttt{heapq}, que solo entrega las
+operaciones de un heap binario (insertar y sacar el mínimo). Dijkstra está escrito completo,
+sin bibliotecas de grafos. Se ejecuta con \texttt{python3 dijkstra.py} desde la carpeta de
+la tarea y corre las tres instancias.
+
+\textbf{Listas de adyacencia.} \texttt{leer\_grafo} arma un diccionario que a cada vértice
+$u$ le asocia la lista de pares $(v, w)$ de sus aristas de salida:
+\begin{lstlisting}
+def leer_grafo(ruta):
+    ady = {}
+    with open(ruta) as f:
+        for fila in csv.DictReader(f):
+            u, v, w = fila["origen"], fila["destino"], int(fila["costo"])
+            ady.setdefault(u, []).append((v, w))
+            ady.setdefault(v, [])
+    return ady
+\end{lstlisting}
+
+\textbf{Dijkstra.} Devuelve las distancias, los predecesores y el orden en que se fijaron
+los vértices:
+\begin{lstlisting}
+def dijkstra(ady, s):
+    dist = {v: INF for v in ady}
+    pred = {v: None for v in ady}
+    fijado = set()
+    orden = []
+    dist[s] = 0
+    heap = [(0, s)]  # pares (distancia, vértice)
+    while heap:
+        d, u = heapq.heappop(heap)
+        if u in fijado:
+            continue  # par viejo de un vértice ya fijado
+        fijado.add(u)
+        orden.append(u)
+        for v, w in ady[u]:
+            if v not in fijado and d + w < dist[v]:  # mejora estricta
+                dist[v] = d + w
+                pred[v] = u
+                heapq.heappush(heap, (dist[v], v))
+    return dist, pred, orden
+\end{lstlisting}
+Hay tres detalles:
+\begin{itemize}
+  \item \textbf{Eliminación perezosa.} \texttt{heapq} no permite bajar la prioridad de un
+        elemento que ya está en el heap. Cuando $d[v]$ mejora se inserta un par nuevo
+        $(d[v], v)$ y el viejo queda adentro. Si después sale un par de un vértice ya
+        fijado, se descarta. Así cada vértice se procesa una sola vez.
+  \item \textbf{Desempate alfabético.} El heap guarda pares (distancia, nombre) y Python
+        compara tuplas elemento por elemento. Si dos distancias son iguales, sale primero el
+        nombre alfabéticamente menor.
+  \item \textbf{Mejora estricta.} La condición usa $<$ y no $\le$, así que un empate no
+        cambia el predecesor.
+\end{itemize}
+
+\textbf{Recuperar la ruta.} \texttt{camino} sigue los predecesores desde $T$ hasta $S$ e
+invierte la lista, y \texttt{suma\_pesos} suma los pesos de sus aristas leyéndolos del grafo:
+\begin{lstlisting}
+def camino(pred, t):
+    ruta = []
+    while t is not None:
+        ruta.append(t)
+        t = pred[t]
+    ruta.reverse()
+    return ruta
+
+def suma_pesos(ady, ruta):
+    total = 0
+    for u, v in zip(ruta, ruta[1:]):
+        for x, w in ady[u]:
+            if x == v:
+                total += w
+    return total
+\end{lstlisting}
+
+\subsubsection*{Resultados de las tres instancias}
+
+\begin{table}[H]
+  \centering
+  \caption{Dimensiones y costo del camino mínimo de $S$ a $T$. Sintético 1 es
+  \texttt{dijkstra\_n60.csv} y Sintético 2 es \texttt{dijkstra\_n240.csv}.}
+  \label{tab:p2-resultados}
+  \begin{tabular}{lrrr}
+    \toprule
+    \textbf{Dijkstra} & $|V|$ & $|E|$ & \textbf{Costo $S \to T$} \\
+    \midrule
+    Manual      & $7$   & $12$  & $10$ \\
+    Sintético 1 & $60$  & $240$ & $13$ \\
+    Sintético 2 & $240$ & $960$ & $26$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Caminos mínimos encontrados y comprobación de su costo.}
+  \label{tab:p2-caminos}
+  \begin{tabular}{lll}
+    \toprule
+    Instancia & Camino de $S$ a $T$ & Suma de pesos de las aristas \\
+    \midrule
+    Manual      & $S \to B \to A \to C \to E \to T$ & $2 + 2 + 1 + 3 + 2 = 10$ \\
+    Sintético 1 & $S \to V_{1} \to V_{12} \to T$    & $6 + 1 + 6 = 13$ \\
+    Sintético 2 & $S \to V_{220} \to V_{159} \to T$ & $8 + 8 + 10 = 26$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+En las tres instancias la suma de los pesos de las aristas del camino coincide con $d[T]$.
+En la instancia manual, el orden de fijación y las distancias que imprime el programa son
+los de la \cref{tab:p2-pasos}. En los grafos sintéticos todos los vértices quedan con
+distancia finita y $|E| = 4|V|$, como indica el enunciado.
+
+% ============================================================
+\subsection{Complejidad}
+\label{sec:p2-complejidad}
+
+Usamos el modelo de costo del enunciado: operaciones aritméticas, comparaciones y accesos
+elementales cuestan $\T{1}$, pero $|V|$ y $|E|$ son variables. Suponemos listas de
+adyacencia y heap binario.
+
+\subsubsection*{Tiempo}
+
+\begin{itemize}
+  \item \textbf{Listas de adyacencia.} Cada arista se lee una vez y se agrega al final de
+        una lista en $\T{1}$: $\T{|V| + |E|}$.
+  \item \textbf{Inicialización.} Un valor de $d$ y de $\mathrm{pred}$ por vértice:
+        $\T{|V|}$.
+  \item \textbf{Relajaciones.} Cada vértice se fija una sola vez, y en ese momento se recorre
+        su lista de salida. Sumando sobre todos los vértices, cada arista se revisa
+        exactamente una vez: $|E|$ relajaciones de costo $\T{1}$ cada una, más una inserción
+        en el heap si hay mejora.
+  \item \textbf{Heap.} Hay una inserción inicial y a lo más una por relajación exitosa, así
+        que hay a lo más $|E| + 1$ inserciones, y como cada extracción saca algo insertado,
+        también a lo más $|E| + 1$ extracciones. El heap nunca tiene más de $|E| + 1$
+        elementos, y en un heap binario cada inserción o extracción cuesta
+        $\Oh{\log(|E| + 1)}$.
+\end{itemize}
+Como no hay aristas repetidas entre el mismo par de vértices, $|E| \le |V|^2$ y
+$\log |E| \le 2 \log |V|$. Sumando todo:
+\[
+  T(|V|, |E|) = \T{|V| + |E|} + \Oh{(|E| + 1)\log |V|} = \Oh{(|V| + |E|)\log |V|}.
+\]
+Si todos los vértices son alcanzables desde $S$, $|E| \ge |V| - 1$ y la cota se puede
+escribir $\Oh{|E| \log |V|}$. En los grafos sintéticos $|E| = 4|V|$, así que el tiempo es
+$\Oh{|V| \log |V|}$. La versión con un heap que permite disminuir prioridades
+(\emph{decrease-key}) hace $|V|$ extracciones y a lo más $|E|$ disminuciones, cada una en
+$\Oh{\log |V|}$, y llega a la misma cota. Reconstruir el camino recorre a lo más $|V| - 1$
+aristas, $\Oh{|V|}$, y no cambia el total.
+
+\subsubsection*{Espacio}
+
+Las listas de adyacencia guardan un registro por vértice y uno por arista,
+$\T{|V| + |E|}$. Los diccionarios $d$, $\mathrm{pred}$ y el conjunto de fijados ocupan
+$\T{|V|}$. Con eliminación perezosa el heap puede llegar a $|E| + 1$ elementos,
+$\Oh{|E|}$ (con \emph{decrease-key} sería $\Oh{|V|}$), y el camino reconstruido ocupa
+$\Oh{|V|}$. El espacio total es $\T{|V| + |E|}$.
+
+\begin{table}[H]
+  \centering
+  \caption{Complejidad de Dijkstra con listas de adyacencia y heap binario.}
+  \label{tab:p2-complejidad}
+  \begin{tabular}{lll}
+    \toprule
+    Parte & Tiempo & Espacio \\
+    \midrule
+    Listas de adyacencia      & $\T{|V| + |E|}$                & $\T{|V| + |E|}$ \\
+    Relajaciones y heap       & $\Oh{(|V| + |E|)\log |V|}$     & $\Oh{|E|}$ \\
+    Reconstrucción del camino & $\Oh{|V|}$                     & $\Oh{|V|}$ \\
+    \midrule
+    Total                     & $\Oh{(|V| + |E|)\log |V|}$     & $\T{|V| + |E|}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection*{Por qué los pesos tienen que ser no negativos}
+
+La demostración del \cref{sec:p2-demostracion} usó los pesos no negativos en el paso
+(iii), para afirmar que $\delta(S,y) \le \delta(S,u)$, es decir, que seguir avanzando por un
+camino nunca lo abarata. Con una arista negativa eso deja de ser cierto: un camino que hoy
+se ve caro podría abaratarse más adelante, y Dijkstra ya habría fijado un valor que nunca
+vuelve a revisar (\cref{fig:p2-negativo}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{fig7_negativo.pdf}
+  \caption{Con una arista negativa, Dijkstra fija $A$ con $d = 2$, pero el camino
+  $S \to B \to A$ cuesta $1$.}
+  \label{fig:p2-negativo}
+\end{figure}
+
+Dijkstra fija $S$ y deja $d[A] = 2$ y $d[B] = 3$. Luego fija $A$, porque $2 < 3$. Cuando
+fija $B$ y revisa $B \to A$, el camino $3 + (-2) = 1$ sería mejor, pero $A$ ya está fijado y
+no se corrige, así que el resultado $d[A] = 2$ es incorrecto. Para grafos con pesos
+negativos se usa otro algoritmo, como Bellman-Ford, que cuesta $\Oh{|V| \cdot |E|}$.

@@ -1,0 +1,15 @@
+# LaTeX
+informe/build/
+informe/main.pdf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Borradores en Word y copia comprimida de los datos
+*.docx
+datos_tarea2.zip
